@@ -754,10 +754,16 @@ public class GroupChangeApplicator {
     return true;
   }
 
-  public void applyTerminateGroup(GroupUser user, Group group, Group.Builder modifiedGroupBuilder) {
+  public void applyTerminateGroup(GroupUser user, Group group, Group.Builder modifiedGroupBuilder, GroupChange.Actions.TerminateGroupAction terminateGroup) {
     if (!GroupAuth.isAdministrator(user, group)) {
       throw new ForbiddenException();
     }
     modifiedGroupBuilder.setTerminated(true);
+    if (terminateGroup.getClearMembership()) {
+      modifiedGroupBuilder
+          .clearMembers()
+          .clearMembersPendingProfileKey()
+          .clearMembersPendingAdminApproval();
+    }
   }
 }

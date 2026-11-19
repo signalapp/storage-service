@@ -554,6 +554,8 @@ public class GroupsController {
         throw new WebApplicationException("Group is terminated", 423);
       }
 
+      groupValidator.validateTerminateGroup(submittedActions);
+
       final Optional<ByteString> overridingChangeSource = groupValidator.validateSpecialChangeSourceActions(user, group.get(), submittedActions);
 
       Actions actions = submittedActions.toBuilder()
@@ -636,12 +638,14 @@ public class GroupsController {
         groupChangeApplicator.applyModifyAnnouncementsOnly(user, inviteLinkPassword, group.get(), modifiedGroupBuilder, actions.getModifyAnnouncementsOnly());
         changeEpoch = Math.max(changeEpoch, ANNOUNCEMENTS_ONLY_CHANGE_EPOCH);
       }
-      if (actions.hasTerminateGroup()) {
-        groupChangeApplicator.applyTerminateGroup(user, group.get(), modifiedGroupBuilder);
-        changeEpoch = Math.max(changeEpoch, GROUP_TERMINATION_EPOCH);
-      }
 
       final Actions.Builder actionsBuilder = actions.toBuilder();
+
+      if (actions.hasTerminateGroup()) {
+        groupChangeApplicator.applyTerminateGroup(user, group.get(), modifiedGroupBuilder, actions.getTerminateGroup());
+        changeEpoch = Math.max(changeEpoch, GROUP_TERMINATION_EPOCH);
+        actionsBuilder.setTerminateGroup(Actions.TerminateGroupAction.getDefaultInstance());
+      }
 
       if (actions.getPromoteMembersPendingPniAciProfileKeyCount() != 0) {
         groupChangeApplicator.applyPromoteMembersPendingPniAciProfileKey(group.get(), modifiedGroupBuilder, actionsBuilder);

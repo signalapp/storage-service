@@ -5836,6 +5836,101 @@ class GroupsControllerTest extends BaseGroupsControllerTest {
   }
 
   @Test
+  void testTerminateGroupClearMembership() throws Exception {
+    final Group.Builder groupBuilder = group.toBuilder();
+    groupBuilder.addMembersPendingProfileKeyBuilder()
+        .setAddedByUserId(validUserId)
+        .setTimestamp(clock.millis())
+        .getMemberBuilder().setUserId(validUserThreeId).setRole(Member.Role.DEFAULT);
+    groupBuilder.addMembersPendingAdminApprovalBuilder()
+        .setUserId(validUserFourId)
+        .setProfileKey(ByteString.copyFrom(validUserFourPresentation.getProfileKeyCiphertext().serialize()))
+        .setTimestamp(clock.millis());
+    setupGroupsManagerBehaviors(groupBuilder.build());
+
+    final GroupChange.Actions groupChange = GroupChange.Actions.newBuilder()
+        .setVersion(1)
+        .setTerminateGroup(TerminateGroupAction.newBuilder().setClearMembership(true))
+        .build();
+
+    final Response response = resources.getJerseyTest()
+        .target("/v2/groups/")
+        .request(ProtocolBufferMediaType.APPLICATION_PROTOBUF)
+        .header("Authorization", AuthHelper.getAuthHeader(groupSecretParams, AuthHelper.VALID_USER_AUTH_CREDENTIAL))
+        .method("PATCH", Entity.entity(groupChange.toByteArray(), ProtocolBufferMediaType.APPLICATION_PROTOBUF));
+
+    assertThat(response.getStatus()).isEqualTo(200);
+
+    final Group expectedGroup = group.toBuilder()
+        .setVersion(1)
+        .setTerminated(true)
+        .clearMembers()
+        .build();
+    final ArgumentCaptor<GroupChange> changeCaptor = ArgumentCaptor.forClass(GroupChange.class);
+    verify(groupsManager).updateGroup(any(), eq(expectedGroup));
+    verify(groupsManager).appendChangeRecord(any(), eq(1), changeCaptor.capture(), eq(expectedGroup));
+
+    final Actions signedActions = Actions.parseFrom(changeCaptor.getValue().getActions());
+    assertThat(signedActions.hasTerminateGroup()).isTrue();
+    assertThat(signedActions.getTerminateGroup()).isEqualTo(TerminateGroupAction.getDefaultInstance());
+    assertThat(signedActions.getSourceUserId()).isEqualTo(validUserId);
+  }
+
+  @Test
+  void testTerminateGroupClearMembershipWithOtherActions() {
+    setupGroupsManagerBehaviors(group);
+
+    final GroupChange.Actions groupChange = GroupChange.Actions.newBuilder()
+        .setVersion(1)
+        .setModifyTitle(ModifyTitleAction.newBuilder().setTitle(ByteString.copyFromUtf8("Another title")))
+        .setTerminateGroup(TerminateGroupAction.newBuilder().setClearMembership(true))
+        .build();
+
+    final Response response = resources.getJerseyTest()
+        .target("/v2/groups/")
+        .request(ProtocolBufferMediaType.APPLICATION_PROTOBUF)
+        .header("Authorization", AuthHelper.getAuthHeader(groupSecretParams, AuthHelper.VALID_USER_AUTH_CREDENTIAL))
+        .method("PATCH", Entity.entity(groupChange.toByteArray(), ProtocolBufferMediaType.APPLICATION_PROTOBUF));
+
+    assertThat(response.getStatus()).isEqualTo(400);
+    verifyNoGroupWrites();
+  }
+
+  @Test
+  void testTerminateGroupClearMembershipUnauthorized() {
+    setupGroupsManagerBehaviors(group.toBuilder()
+        .setMembers(0, group.getMembers(0).toBuilder().setRole(Member.Role.DEFAULT))
+        .build());
+
+    final GroupChange.Actions groupChange = GroupChange.Actions.newBuilder()
+        .setVersion(1)
+        .setTerminateGroup(TerminateGroupAction.newBuilder().setClearMembership(true))
+        .build();
+
+    final Response response = resources.getJerseyTest()
+        .target("/v2/groups/")
+        .request(ProtocolBufferMediaType.APPLICATION_PROTOBUF)
+        .header("Authorization", AuthHelper.getAuthHeader(groupSecretParams, AuthHelper.VALID_USER_AUTH_CREDENTIAL))
+        .method("PATCH", Entity.entity(groupChange.toByteArray(), ProtocolBufferMediaType.APPLICATION_PROTOBUF));
+
+    assertThat(response.getStatus()).isEqualTo(403);
+    verifyNoGroupWrites();
+  }
+
+  @Test
+  void testGetGroupAfterClearMembership() {
+    setMockGroupState(group.toBuilder().setVersion(1).setTerminated(true).clearMembers());
+
+    try (Response response = resources.getJerseyTest()
+        .target("/v2/groups/")
+        .request(ProtocolBufferMediaType.APPLICATION_PROTOBUF)
+        .header("Authorization", AuthHelper.getAuthHeader(groupSecretParams, AuthHelper.VALID_USER_AUTH_CREDENTIAL))
+        .get()) {
+      assertThat(response.getStatus()).isEqualTo(403);
+    }
+  }
+
+  @Test
   void testGetGroupLogsClientLimitedTest() throws Exception {
     GroupSecretParams groupSecretParams = GroupSecretParams.generate();
     GroupPublicParams groupPublicParams = groupSecretParams.getPublicParams();

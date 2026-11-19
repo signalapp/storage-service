@@ -432,6 +432,21 @@ public class GroupValidator {
     return Optional.empty();
   }
 
+  public void validateTerminateGroup(GroupChange.Actions submittedActions) throws BadRequestException {
+    if (!submittedActions.getTerminateGroup().getClearMembership()) {
+      return;
+    }
+
+    if (!submittedActions.toBuilder()
+        .clearTerminateGroup()
+        .clearVersion()
+        .clearSourceUserId()
+        .build()
+        .equals(GroupChange.Actions.getDefaultInstance())) {
+      throw new BadRequestException("cannot clear membership alongside other actions");
+    }
+  }
+
   public boolean isValidAvatarUrl(String url, ByteString groupId) {
     if (url == null || url.isEmpty()) return true;
 
