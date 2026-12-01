@@ -30,7 +30,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <docker.image>eclipse-temurin:27-jre-resolute@sha256:16a0cae9bfb17ab4257ac64e3d7585fc49233e7bdf3d376c4545289eaf193929</docker.image>
+        <docker.image>eclipse-temurin:27-jre-resolute@sha256:77d7c68160187e019386a0f8e25adf8738eb7aa176b4dddfe8f3ec786449065d</docker.image>
 
         <!-- Weird stuff can happen with parameter annotation counts under Java 27 with versions of Byte Buddy older
         than 1.18.9, so we need to pull in a newer version than we'd get via Dropwizard -> Mockito -> Byte Buddy. We can
@@ -499,7 +499,6 @@
                             <jvmFlag>-Xmx8192m</jvmFlag>
                             <jvmFlag>-Xss512k</jvmFlag>
                             <jvmFlag>-XX:+HeapDumpOnOutOfMemoryError</jvmFlag>
-                            <jvmFlag>-XX:-UseBASE64Intrinsics</jvmFlag>
                         </jvmFlags>
                         <args>
                             <arg>server</arg>
