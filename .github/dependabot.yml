@@ -20,6 +20,14 @@ updates:
       #  https://github.com/dropwizard/dropwizard/pull/11273
       - dependency-name: "ch.qos.logback:*"
         versions: [ ">=1.6.0" ]
+      # logback-access 2.0.14+ requires logback 1.6
+      - dependency-name: "ch.qos.logback.access:*"
+        versions: [ ">=2.0.14" ]
+
+      # Dependency convergence fixes, pinned to specific versions
+      - dependency-name: "com.google.errorprone:error_prone_annotations"
+      - dependency-name: "jakarta.servlet:jakarta.servlet-api"
+      - dependency-name: "org.jspecify:jspecify"
 
   - package-ecosystem: github-actions
     directory: /

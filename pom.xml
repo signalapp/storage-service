@@ -42,7 +42,8 @@
         <kotlin.version>2.4.21</kotlin.version>
         <libsignal-server.version>0.108.7</libsignal-server.version>
         <logback.version>1.5.38</logback.version>
-        <logback-access.version>2.0.16</logback-access.version>
+        <!-- logback-access 2.0.14+ requires logback 1.6, which is held back pending a Dropwizard fix; keep these in sync -->
+        <logback-access.version>2.0.13</logback-access.version>
         <micrometer-bom.version>1.18.0</micrometer-bom.version>
         <!-- Instrumentation releases target upstream opentelemetry versions and include that BOM by reference -->
         <opentelemetry-instrumentation.version>2.34.0</opentelemetry-instrumentation.version>
@@ -81,6 +82,13 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
+                <groupId>com.google.cloud</groupId>
+                <artifactId>libraries-bom</artifactId>
+                <version>${google-cloud-libraries.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
                 <groupId>io.dropwizard</groupId>
                 <artifactId>dropwizard-dependencies</artifactId>
                 <version>${dropwizard.version}</version>
@@ -92,13 +100,6 @@
                 <groupId>io.micrometer</groupId>
                 <artifactId>micrometer-bom</artifactId>
                 <version>${micrometer-bom.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>com.google.cloud</groupId>
-                <artifactId>libraries-bom</artifactId>
-                <version>${google-cloud-libraries.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -149,6 +150,28 @@
                 <version>${kotlin.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- Resolve dependency conflicts below. requireUpperBoundDeps fails the build if any dependency requests a
+                 newer version in the future. They should also be ignored in dependabot.yml. -->
+
+            <!-- Dropwizard declares an older version than the one required by Google Cloud libraries -->
+            <dependency>
+                <groupId>com.google.errorprone</groupId>
+                <artifactId>error_prone_annotations</artifactId>
+                <version>2.50.0</version>
+            </dependency>
+            <!-- Dropwizard declares an older version than the one required by metrics-jetty12-ee10 -->
+            <dependency>
+                <groupId>jakarta.servlet</groupId>
+                <artifactId>jakarta.servlet-api</artifactId>
+                <version>6.1.0</version>
+            </dependency>
+            <!-- Dropwizard declares an older version than the one required by Micrometer and Google Cloud libraries -->
+            <dependency>
+                <groupId>org.jspecify</groupId>
+                <artifactId>jspecify</artifactId>
+                <version>1.0.1</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -434,6 +457,8 @@
                         <configuration>
                             <rules>
                                 <dependencyConvergence/>
+                                <!-- Fail if any managed version is lower than a version requested by a dependency -->
+                                <requireUpperBoundDeps/>
                                 <requireMavenVersion>
                                     <version>3.9.16</version>
                                 </requireMavenVersion>
