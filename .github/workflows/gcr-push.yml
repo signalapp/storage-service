@@ -37,6 +37,12 @@ jobs:
           workload_identity_provider: ${{ inputs.workload_identity_provider }}
           service_account: ${{ inputs.service_account }}
 
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Log in to Docker
         run: |-
           gcloud auth login --brief --cred-file="${{ steps.auth.outputs.credentials_file_path }}"
@@ -46,5 +52,6 @@ jobs:
         working-directory: repo
         run: |
           ./mvnw -e -B deploy \
+            -Psignal-java-image \
             -Dpackaging=docker \
             -Djib.to.image="${{ inputs.registry_login_server }}/storage-service:${GITHUB_REF_NAME}"

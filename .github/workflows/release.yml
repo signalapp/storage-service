@@ -9,6 +9,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: read
     uses: ./.github/workflows/gcr-push.yml
     with:
       registry_login_server: ${{ vars.REGISTRY_LOGIN_SERVER_STAGING }}
@@ -19,6 +20,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: read
     uses: ./.github/workflows/gcr-push.yml
     with:
       registry_login_server: ${{ vars.REGISTRY_LOGIN_SERVER_PRODUCTION }}
